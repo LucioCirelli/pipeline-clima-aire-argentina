@@ -1,4 +1,5 @@
--- Días en que el PM2.5 promedio superó la guía diaria de la OMS (var umbral_pm25).
+-- Días en que el PM2.5 promedio superó la guía diaria de la OMS (var umbral_pm25). Solo días con
+-- datos suficientes: un promedio de pocas horas no representa el día.
 {{ config(materialized='view') }}
 
 select
@@ -12,3 +13,4 @@ select
         as decimal(8, 1)) as exceso_pct
 from {{ ref('mart_clima_diario_ciudad') }}
 where supera_guia_pm2_5
+    and horas_con_datos >= {{ var('horas_minimas_dia') }}

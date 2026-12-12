@@ -13,11 +13,15 @@ select
     cast(sum(hecho.precipitacion_mm) as decimal(8, 2)) as precipitacion_total_mm,
     max(hecho.viento_kmh) as viento_max_kmh,
     cast(avg(hecho.pm2_5) as decimal(8, 2)) as pm2_5_promedio,
+    count(hecho.pm2_5) as horas_con_pm2_5,
     max(hecho.pm2_5) as pm2_5_max,
     max(hecho.aqi_us) as aqi_us_max,
     sum(case when hecho.aqi_us > 100 then 1 else 0 end) as horas_aqi_no_saludable,
     case
-        when avg(hecho.pm2_5) > {{ var('umbral_pm25') }} then true else false
+        when count(hecho.pm2_5) >= {{ var('horas_minimas_dia') }}
+            and avg(hecho.pm2_5) > {{ var('umbral_pm25') }}
+            then true
+        else false
     end as supera_guia_pm2_5
 from {{ ref('fact_mediciones_horarias') }} as hecho
 inner join {{ ref('dim_fecha') }} as fecha

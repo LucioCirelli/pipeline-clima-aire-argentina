@@ -15,6 +15,9 @@ vars:
   # El hecho incremental reprocesa lo ingestado en este margen antes de su última carga:
   # una carga que empezó antes que otra pero terminó después no queda afuera.
   horas_reproceso: 24
+  # Horas con PM2.5 que necesita un día para evaluarlo contra la guía: un promedio de pocas
+  # horas no lo representa (el primer y el último día cargados suelen estar incompletos).
+  horas_minimas_dia: 18
 
 models:
   clima_aire:

@@ -51,6 +51,11 @@ models:
         data_tests:
           - accepted_range:
               arguments: {min_value: 1, max_value: 24}
+      - name: horas_con_pm2_5
+        description: Horas del día con PM2.5 medido; define si el día se evalúa contra la guía.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 24}
 
   - name: mart_ranking_calidad_aire
     description: Ranking de ciudades por PM2.5 promedio de los últimos 7 días (1 = peor).

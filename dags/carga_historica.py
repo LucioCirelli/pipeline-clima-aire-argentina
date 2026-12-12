@@ -36,6 +36,8 @@ DIAS_POR_TRAMO = 31
 @dag(
     dag_id="carga_historica",
     schedule=None,
+    # Solo corre a demanda, así que puede nacer activo.
+    is_paused_upon_creation=False,
     start_date=datetime(2026, 6, 1, tzinfo=UTC),
     catchup=False,
     max_active_runs=1,

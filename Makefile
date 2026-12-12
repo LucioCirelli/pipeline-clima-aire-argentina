@@ -4,7 +4,7 @@ COMPOSE := docker compose
 AIRFLOW := $(COMPOSE) exec airflow-scheduler airflow
 comma := ,
 
-# Despausa el DAG (se crean pausados) y lo dispara: $(call trigger,dag_id[,conf_json])
+# Despausa el DAG (la ingesta diaria se crea pausada) y lo dispara: $(call trigger,dag_id[,conf_json])
 trigger = $(AIRFLOW) dags unpause $(1) > /dev/null && $(AIRFLOW) dags trigger $(1) $(if $(2),-c '$(2)')
 
 .PHONY: help up down logs lint format typecheck docstrings test test-db check \

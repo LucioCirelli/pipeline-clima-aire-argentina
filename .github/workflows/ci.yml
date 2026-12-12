@@ -14,6 +14,14 @@ jobs:
   checks:
     name: Lint, types y tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -28,6 +36,12 @@ jobs:
         run: uv run mypy
       - name: Tests unitarios
         run: uv run pytest tests/unit
+      - name: Tests de integración (Postgres)
+        run: uv run pytest tests/integration
+        env:
+          TEST_PG_HOST: localhost
+          TEST_PG_PORT: "5432"
+          REQUIRE_TEST_PG: "1"
       - name: Build del paquete
         run: uv build
 

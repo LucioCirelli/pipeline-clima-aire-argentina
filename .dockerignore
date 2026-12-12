@@ -1,0 +1,15 @@
+.git/
+.github/
+.venv/
+.env
+*credentials*.json
+data/
+logs/
+dist/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dbt/clima_aire/target/
+dbt/clima_aire/dbt_packages/
+dbt/clima_aire/logs/

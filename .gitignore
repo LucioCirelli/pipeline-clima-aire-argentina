@@ -1,0 +1,36 @@
+# Secrets
+.env
+*credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data lake
+data/
+
+# Airflow runtime
+logs/
+plugins/
+airflow.cfg
+
+# dbt
+dbt/clima_aire/target/
+dbt/clima_aire/dbt_packages/
+dbt/clima_aire/logs/
+dbt/clima_aire/.user.yml
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

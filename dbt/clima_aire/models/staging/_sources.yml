@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Silver cargado por el DAG de ingesta (una tabla por fuente).
+    schema: "{{ target.schema }}"
+    tables:
+      - name: raw_clima_horario
+        description: Clima horario por ciudad (Open-Meteo Historical Forecast API), en UTC.
+        columns:
+          - name: ciudad_id
+            data_tests: [not_null]
+          - name: medido_en
+            data_tests: [not_null]
+      - name: raw_aire_horario
+        description: Calidad del aire horaria por ciudad (Open-Meteo Air Quality API), en UTC.
+        columns:
+          - name: ciudad_id
+            data_tests: [not_null]
+          - name: medido_en
+            data_tests: [not_null]
+      - name: raw_ciudades
+        description: Réplica del catálogo de la base auxiliar, reemplazada en cada corrida.
+        columns:
+          - name: ciudad_id
+            data_tests: [unique, not_null]

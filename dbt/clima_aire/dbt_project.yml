@@ -1,0 +1,23 @@
+name: clima_aire
+version: "1.0.0"
+profile: clima_aire
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  # Guía OMS 2021: promedio diario de PM2.5 recomendado (µg/m³).
+  umbral_pm25: 15
+  # Argentina usa UTC-3 todo el año (sin horario de verano desde 2009).
+  offset_horas_local: -3
+
+models:
+  clima_aire:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

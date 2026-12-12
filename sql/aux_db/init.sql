@@ -1,5 +1,6 @@
 -- Catálogo de ciudades (sistema operacional). El pipeline lee de acá qué ciudades
 -- extraer y con qué coordenadas; sus cambios alimentan la dimensión SCD2 dim_ciudad.
+-- Las ciudades no se borran: se desactivan con activa = false.
 
 CREATE TABLE ciudades (
     ciudad_id      VARCHAR(64)      PRIMARY KEY,

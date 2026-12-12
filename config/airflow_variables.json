@@ -1,4 +1,5 @@
 {
   "dias_solapamiento": 2,
-  "completitud_minima": 0.95
+  "completitud_minima": 0.95,
+  "umbral_pm25": 15
 }

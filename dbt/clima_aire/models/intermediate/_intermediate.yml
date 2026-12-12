@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_mediciones_horarias
+    description: Clima y calidad del aire combinados. Grano 1 fila = ciudad x hora UTC.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ciudad_id, medido_en]
+
+unit_tests:
+  - name: int_mediciones_conserva_horas_de_una_sola_fuente
+    description: Una hora presente en una sola API no se pierde en el join.
+    model: int_mediciones_horarias
+    given:
+      - input: ref('stg_clima_horario')
+        rows:
+          - {ciudad_id: cordoba, medido_en: "2026-12-10 00:00:00", temperatura_c: 20.0}
+          - {ciudad_id: cordoba, medido_en: "2026-12-10 01:00:00", temperatura_c: 19.0}
+      - input: ref('stg_aire_horario')
+        rows:
+          - {ciudad_id: cordoba, medido_en: "2026-12-10 01:00:00", pm2_5: 8.0}
+          - {ciudad_id: cordoba, medido_en: "2026-12-10 02:00:00", pm2_5: 9.0}
+    expect:
+      rows:
+        - {ciudad_id: cordoba, medido_en: "2026-12-10 00:00:00", temperatura_c: 20.0, pm2_5: null}
+        - {ciudad_id: cordoba, medido_en: "2026-12-10 01:00:00", temperatura_c: 19.0, pm2_5: 8.0}
+        - {ciudad_id: cordoba, medido_en: "2026-12-10 02:00:00", temperatura_c: null, pm2_5: 9.0}

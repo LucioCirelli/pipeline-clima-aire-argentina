@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: dim_ciudad
+    description: Ciudades con historial SCD2. Grano 1 fila = versión de una ciudad.
+    columns:
+      - name: ciudad_key
+        description: Clave subrogada de la versión.
+        data_tests: [unique, not_null]
+      - name: ciudad_id
+        data_tests: [not_null]
+      - name: vigente_desde
+        description: Inicio de vigencia; la primera versión arranca en 1900-01-01.
+      - name: vigente_hasta
+        description: Fin de vigencia (exclusivo); 9999-12-31 si es la versión actual.
+
+  - name: dim_fecha
+    description: Calendario desde el primer dato hasta un año después del último. Grano 1 fila = día.
+    columns:
+      - name: fecha_key
+        description: Fecha como entero AAAAMMDD.
+        data_tests: [unique, not_null]
+
+  - name: fact_mediciones_horarias
+    description: >
+      Mediciones de clima y calidad del aire. Grano 1 fila = ciudad x hora UTC; fecha_key es
+      el día local (UTC-3). Medidas no aditivas (temperatura, humedad, viento, contaminantes,
+      AQI) salvo precipitacion_mm.
+    columns:
+      - name: medicion_key
+        data_tests: [unique, not_null]
+      - name: ciudad_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_ciudad'), field: ciudad_key}
+      - name: fecha_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_fecha'), field: fecha_key}
+
+  - name: mart_clima_diario_ciudad
+    description: Resumen diario por ciudad. Grano 1 fila = ciudad x día.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ciudad_id, fecha]
+    columns:
+      - name: horas_con_datos
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 1, max_value: 24}
+
+  - name: mart_ranking_calidad_aire
+    description: Ranking de ciudades por PM2.5 promedio de los últimos 7 días (1 = peor).
+    columns:
+      - name: ciudad_id
+        data_tests: [unique, not_null]
+
+  - name: mart_alertas_aire
+    description: Días en que una ciudad superó la guía diaria de PM2.5 de la OMS.

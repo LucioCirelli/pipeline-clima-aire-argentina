@@ -5,7 +5,7 @@
 #   - Conexiones (warehouse, base auxiliar) armadas desde .env como AIRFLOW_CONN_*.
 #   - Variables de Airflow importadas desde config/airflow_variables.json al inicializar.
 #   - Servicio aux-db: Postgres con el catálogo de ciudades.
-#   - Volumen para el data lake local (data/); DAGs montados read-only.
+#   - Volúmenes para el data lake local (data/) y el proyecto dbt; DAGs y dbt read-only.
 
 x-airflow-common: &airflow-common
   build:
@@ -23,6 +23,10 @@ x-airflow-common: &airflow-common
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Definir AIRFLOW_JWT_SECRET en .env}
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
     PIPELINE_DATA_DIR: /opt/airflow/data
+    DBT_PROJECT_DIR: /opt/airflow/dbt
+    # No son secretos: eligen el perfil de dbt y el schema destino.
+    WAREHOUSE_TYPE: ${WAREHOUSE_TYPE:-redshift}
+    WAREHOUSE_SCHEMA: ${WAREHOUSE_SCHEMA:?Falta WAREHOUSE_SCHEMA}
     # Conexiones en formato JSON: las contraseñas no pueden contener comillas dobles,
     # barras invertidas ni "$".
     AIRFLOW_CONN_WAREHOUSE: >-
@@ -37,6 +41,7 @@ x-airflow-common: &airflow-common
       "password": "${AUX_DB_PASSWORD}"}
   volumes:
     - ./dags:/opt/airflow/dags:ro
+    - ./dbt/clima_aire:/opt/airflow/dbt:ro
     - ./data:/opt/airflow/data
     - ./logs:/opt/airflow/logs
   user: "${AIRFLOW_UID:-50000}:0"
@@ -137,6 +142,7 @@ services:
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/data
         /entrypoint airflow version
         /entrypoint airflow variables import --action-on-existing-key skip /opt/airflow/config/airflow_variables.json
+        /entrypoint airflow pools set dbt_warehouse 1 "dbt de a un modelo por vez en el warehouse"
     environment:
       <<: *airflow-common-env
       _AIRFLOW_DB_MIGRATE: "true"

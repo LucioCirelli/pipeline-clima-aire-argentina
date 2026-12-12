@@ -45,6 +45,25 @@ jobs:
       - name: Build del paquete
         run: uv build
 
+  dbt:
+    name: Proyecto dbt
+    runs-on: ubuntu-latest
+    env:
+      WAREHOUSE_TYPE: postgres
+      WAREHOUSE_HOST: localhost
+      WAREHOUSE_DB: ci
+      WAREHOUSE_USER: ci
+      WAREHOUSE_PASSWORD: ci
+      WAREHOUSE_SCHEMA: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install dbt-core==1.12.8 dbt-postgres==1.11.0
+      # --warn-error: cualquier warning (incluidas deprecaciones) hace fallar el job.
+      - run: dbt --warn-error parse --project-dir dbt/clima_aire --profiles-dir dbt/clima_aire
+
   secrets:
     name: Secret scanning
     runs-on: ubuntu-latest

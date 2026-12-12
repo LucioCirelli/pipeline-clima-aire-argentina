@@ -1,0 +1,12 @@
+snapshots:
+  - name: snap_ciudades
+    description: >
+      Historial SCD2 del catálogo de ciudades. Cada cambio en la base auxiliar (que renueva
+      actualizado_en) cierra la versión vigente y abre una nueva.
+    relation: source('raw', 'raw_ciudades')
+    config:
+      unique_key: ciudad_id
+      strategy: timestamp
+      updated_at: actualizado_en
+      hard_deletes: invalidate
+      dbt_valid_to_current: "cast('9999-12-31' as timestamp)"

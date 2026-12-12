@@ -1,0 +1,23 @@
+name: clima_aire
+version: "1.0.0"
+profile: clima_aire
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+vars:
+  # Guía OMS 2021: promedio diario de PM2.5 recomendado (µg/m³).
+  umbral_pm25: 15
+  # Días hacia atrás que el hecho incremental vuelve a procesar (la API corrige datos recientes).
+  dias_reproceso: 3
+
+models:
+  clima_aire:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_clima_horario
+    description: Clima horario tipado. Grano 1 fila = ciudad x hora UTC.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ciudad_id, medido_en]
+    columns:
+      - name: temperatura_c
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: -60, max_value: 60}
+      - name: humedad_relativa_pct
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+      - name: precipitacion_mm
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 500}
+
+  - name: stg_aire_horario
+    description: Calidad del aire horaria tipada. Grano 1 fila = ciudad x hora UTC.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ciudad_id, medido_en]
+    columns:
+      - name: pm2_5
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 2000}
+      - name: aqi_us
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 500}

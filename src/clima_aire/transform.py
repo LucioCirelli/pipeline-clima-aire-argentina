@@ -78,12 +78,17 @@ def add_audit_columns(df: pd.DataFrame, *, run_id: str, ingested_at: datetime) -
     )
 
 
-def bronze_to_silver(document: dict[str, Any]) -> pd.DataFrame:
-    """Aplica todas las transformaciones a un documento Bronze."""
-    window = Window(
+def document_window(document: dict[str, Any]) -> Window:
+    """Ventana que pidió la corrida que generó un documento Bronze."""
+    return Window(
         datetime.fromisoformat(document["window_start"]),
         datetime.fromisoformat(document["window_end"]),
     )
+
+
+def bronze_to_silver(document: dict[str, Any]) -> pd.DataFrame:
+    """Aplica todas las transformaciones a un documento Bronze."""
+    window = document_window(document)
     city_ids = [city["id"] for city in document["cities"]]
     raw = flatten_responses(document["responses"], city_ids)
     return add_audit_columns(

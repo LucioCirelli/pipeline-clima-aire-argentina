@@ -1,10 +1,13 @@
-"""Checks de calidad sobre Silver. Si alguno falla, la corrida se frena antes de cargar."""
+"""Checks de calidad sobre Silver. Si alguno falla, la corrida se frena antes de escribir."""
 
 from __future__ import annotations
+
+from collections.abc import Sequence
 
 import pandas as pd
 
 from clima_aire.transform import KEY, measure_columns
+from clima_aire.window import Window
 
 # Rangos físicamente plausibles; fuera de esto el dato es un error, no un extremo climático.
 VALID_RANGES: dict[str, tuple[float, float]] = {
@@ -26,21 +29,31 @@ class DataQualityError(Exception):
 
 
 def find_issues(
-    df: pd.DataFrame, source_name: str, expected_rows: int, min_completeness: float
+    df: pd.DataFrame,
+    source_name: str,
+    window: Window,
+    city_ids: Sequence[str],
+    min_completeness: float,
 ) -> list[str]:
     """Evalúa completitud, unicidad y validez. Devuelve la lista de problemas encontrados."""
     issues = []
 
-    received = len(df)
-    if received < expected_rows * min_completeness:
-        issues.append(
-            f"completitud: {received} filas de {expected_rows} esperadas "
-            f"(mínimo {min_completeness:.0%})"
-        )
-
     null_keys = int(df[KEY].isna().any(axis=1).sum())
     if null_keys:
         issues.append(f"completitud: {null_keys} filas con clave nula")
+
+    rows_per_city = df["ciudad_id"].value_counts()
+    min_rows = window.hours * min_completeness
+    incomplete = sorted(city for city in city_ids if rows_per_city.get(city, 0) < min_rows)
+    if incomplete:
+        issues.append(
+            f"completitud: menos del {min_completeness:.0%} de las {window.hours} horas "
+            f"en {incomplete}"
+        )
+
+    missing_days = sorted(set(window.days()) - set(df["medido_en"].dt.date))
+    if missing_days:
+        issues.append(f"completitud: días sin datos {[str(day) for day in missing_days]}")
 
     duplicated = int(df.duplicated(KEY).sum())
     if duplicated:
@@ -51,16 +64,20 @@ def find_issues(
         out_of_range = int((~df[column].between(low, high) & df[column].notna()).sum())
         if out_of_range:
             issues.append(f"validez: {out_of_range} valores de {column} fuera de [{low}, {high}]")
-        if received and df[column].isna().all():
+        if len(df) and df[column].isna().all():
             issues.append(f"completitud: {column} vino vacía en todas las filas")
 
     return issues
 
 
 def check_quality(
-    df: pd.DataFrame, source_name: str, expected_rows: int, min_completeness: float = 0.95
+    df: pd.DataFrame,
+    source_name: str,
+    window: Window,
+    city_ids: Sequence[str],
+    min_completeness: float = 0.95,
 ) -> None:
     """Lanza ``DataQualityError`` si hay algún problema (severidad error: frena el pipeline)."""
-    issues = find_issues(df, source_name, expected_rows, min_completeness)
+    issues = find_issues(df, source_name, window, city_ids, min_completeness)
     if issues:
         raise DataQualityError(f"{source_name}: " + "; ".join(issues))

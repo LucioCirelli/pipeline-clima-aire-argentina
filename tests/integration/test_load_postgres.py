@@ -135,3 +135,17 @@ def test_replace_table_keeps_only_latest_catalog() -> None:
     replace_table(SETTINGS, RAW_CITIES, catalog(2_000))
 
     assert query("SELECT ciudad_id, poblacion FROM raw_ciudades") == [("cordoba", 2_000)]
+
+
+def test_merge_rejects_rows_without_timestamp() -> None:
+    day = Window.for_days(date(2026, 12, 10), date(2026, 12, 10))
+    df = weather(date(2026, 12, 10), 20.0)
+    df.loc[0, "medido_en"] = pd.NaT
+
+    with pytest.raises(ValueError, match="fuera de la ventana"):
+        merge_window(SETTINGS, RAW_WEATHER, df, day)
+
+
+def test_replace_table_refuses_empty_catalog() -> None:
+    with pytest.raises(ValueError, match="vacío"):
+        replace_table(SETTINGS, RAW_CITIES, pd.DataFrame())

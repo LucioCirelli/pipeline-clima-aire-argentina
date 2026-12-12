@@ -128,12 +128,15 @@ def merge_window(
 
     Re-ejecutar la misma ventana deja exactamente las mismas filas (idempotencia).
     """
-    outside = (df[table.sort_key] < window.start) | (df[table.sort_key] >= window.end)
+    times = df[table.sort_key]
+    outside = times.isna() | (times < window.start) | (times >= window.end)
     if outside.any():
         raise ValueError(f"{int(outside.sum())} filas quedan fuera de la ventana {window}")
 
     with transaction(settings) as cursor:
         cursor.execute(table.ddl(settings.type))
+        # Serializa cargas concurrentes de la misma tabla (p. ej. backfill + corrida diaria).
+        cursor.execute(f"LOCK TABLE {table.name}")
         cursor.execute(
             f"DELETE FROM {table.name} WHERE {table.sort_key} >= %s AND {table.sort_key} < %s",
             (to_db_value(window.start), to_db_value(window.end)),
@@ -145,8 +148,11 @@ def merge_window(
 @log_duration
 def replace_table(settings: WarehouseSettings, table: Table, df: pd.DataFrame) -> int:
     """Reemplaza todo el contenido de una tabla chica (catálogos) en una transacción."""
+    if df.empty:
+        raise ValueError(f"No se reemplaza {table.name} con un DataFrame vacío")
     with transaction(settings) as cursor:
         cursor.execute(table.ddl(settings.type))
+        cursor.execute(f"LOCK TABLE {table.name}")
         cursor.execute(f"DELETE FROM {table.name}")
         _insert(cursor, table, df)
     return len(df)

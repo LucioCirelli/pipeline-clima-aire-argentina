@@ -71,3 +71,25 @@ def test_direct_construction_validates_type() -> None:
             password="p",
             schema="s",
         )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [("host", "", "host"), ("schema", None, "schema"), ("port", 0, "Puerto")],
+)
+def test_direct_construction_rejects_incomplete_connections(
+    field: str, value: object, message: str
+) -> None:
+    fields: dict[str, object] = {
+        "type": "redshift",
+        "host": "h",
+        "port": 5439,
+        "database": "d",
+        "user": "u",
+        "password": "p",
+        "schema": "s",
+    }
+    fields[field] = value
+
+    with pytest.raises(ValueError, match=message):
+        WarehouseSettings(**fields)  # type: ignore[arg-type]

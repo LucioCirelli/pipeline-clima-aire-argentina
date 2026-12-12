@@ -2,7 +2,7 @@
 # Cambios respecto del original:
 #   - LocalExecutor: sin Redis, workers de Celery, Flower ni triggerer.
 #   - Imagen propia (docker/airflow/Dockerfile) con el paquete clima_aire y dbt en un venv aparte.
-#   - Conexiones (warehouse, base auxiliar, Slack) armadas desde .env como AIRFLOW_CONN_*.
+#   - Conexiones (warehouse, base auxiliar) armadas desde .env como AIRFLOW_CONN_*.
 #   - Variables de Airflow importadas desde config/airflow_variables.json al inicializar.
 #   - Servicio aux-db: Postgres con el catálogo de ciudades.
 #   - Volumen para el data lake local (data/); DAGs montados read-only.
@@ -20,20 +20,21 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
-    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-change-me-local-jwt-secret}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Definir AIRFLOW_JWT_SECRET en .env}
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
     PIPELINE_DATA_DIR: /opt/airflow/data
+    # Conexiones en formato JSON: las contraseñas no pueden contener comillas dobles,
+    # barras invertidas ni "$".
     AIRFLOW_CONN_WAREHOUSE: >-
-      {"conn_type": "${WAREHOUSE_TYPE:-redshift}", "host": "${WAREHOUSE_HOST}",
-      "port": ${WAREHOUSE_PORT:-5439}, "schema": "${WAREHOUSE_DB}",
-      "login": "${WAREHOUSE_USER}", "password": "${WAREHOUSE_PASSWORD}",
-      "extra": {"schema": "${WAREHOUSE_SCHEMA}"}}
+      {"conn_type": "${WAREHOUSE_TYPE:-redshift}", "host": "${WAREHOUSE_HOST:?Falta WAREHOUSE_HOST}",
+      "port": ${WAREHOUSE_PORT:?Falta WAREHOUSE_PORT}, "schema": "${WAREHOUSE_DB:?Falta WAREHOUSE_DB}",
+      "login": "${WAREHOUSE_USER:?Falta WAREHOUSE_USER}",
+      "password": "${WAREHOUSE_PASSWORD:?Falta WAREHOUSE_PASSWORD}",
+      "extra": {"schema": "${WAREHOUSE_SCHEMA:?Falta WAREHOUSE_SCHEMA}"}}
     AIRFLOW_CONN_AUX_DB: >-
       {"conn_type": "postgres", "host": "aux-db", "port": 5432,
       "schema": "${AUX_DB_NAME:-catalogo}", "login": "${AUX_DB_USER:-aux}",
       "password": "${AUX_DB_PASSWORD}"}
-    AIRFLOW_CONN_SLACK_ALERTS: >-
-      {"conn_type": "slackwebhook", "password": "${SLACK_WEBHOOK_URL:-}"}
   volumes:
     - ./dags:/opt/airflow/dags:ro
     - ./data:/opt/airflow/data

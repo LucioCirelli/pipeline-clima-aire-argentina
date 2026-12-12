@@ -3,6 +3,9 @@
 Cada corrida procesa su ``data_interval`` (un día UTC) extendido ``dias_solapamiento`` días
 hacia atrás, porque la API corrige datos recientes. Re-ejecutar una fecha reemplaza esa ventana
 en todas las capas, así que reintentos y backfills no duplican datos.
+
+El catálogo de ciudades se toma siempre en su versión vigente: un backfill extrae las
+ciudades activas hoy, y su historia de cambios queda en el snapshot SCD2 de dbt.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from airflow.sdk import Variable, dag, task
+from airflow.sdk.types import DagRunProtocol
 from airflow.timetables.interval import CronDataIntervalTimetable
 from clima_aire_common import BRONZE_DIR, RAW_DATA, SILVER_DIR, aux_db_conninfo, warehouse_settings
 
@@ -42,13 +46,17 @@ def ingesta_clima_aire() -> None:
     def calcular_ventana(
         data_interval_start: datetime | None = None,
         data_interval_end: datetime | None = None,
+        dag_run: DagRunProtocol | None = None,
     ) -> dict[str, str]:
         """Ventana de la corrida: el data_interval más los días de solapamiento."""
-        if data_interval_start is None or data_interval_end is None:
-            raise ValueError("La corrida no tiene data_interval")
-        window = Window.covering(data_interval_start, data_interval_end).extended(
-            int(Variable.get("dias_solapamiento", 2))
-        )
+        if data_interval_start and data_interval_end:
+            window = Window.covering(data_interval_start, data_interval_end)
+        else:
+            # Corrida manual sin fecha lógica: procesa el último día completo antes de lanzarla.
+            assert dag_run is not None
+            yesterday = (dag_run.run_after.astimezone(UTC) - timedelta(days=1)).date()
+            window = Window.for_days(yesterday, yesterday)
+        window = window.extended(int(Variable.get("dias_solapamiento", 2)))
         return {"start": window.start.isoformat(), "end": window.end.isoformat()}
 
     @task
@@ -58,10 +66,13 @@ def ingesta_clima_aire() -> None:
         from clima_aire.load import RAW_CITIES, replace_table
 
         catalog = read_catalog(aux_db_conninfo())
+        cities = active_cities(catalog)
+        if not cities:
+            raise ValueError("El catálogo no tiene ciudades activas")
         replace_table(
             warehouse_settings(), RAW_CITIES, catalog.assign(ingestado_en=datetime.now(UTC))
         )
-        return [asdict(city) for city in active_cities(catalog)]
+        return [asdict(city) for city in cities]
 
     @task
     def extraer(

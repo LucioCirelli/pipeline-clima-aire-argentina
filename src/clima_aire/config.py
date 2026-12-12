@@ -30,6 +30,16 @@ class WarehouseSettings:
     password: str = field(repr=False)
     schema: str
 
+    def __post_init__(self) -> None:
+        """Valida también cuando se construye desde una Connection de Airflow."""
+        if self.type not in _DEFAULT_PORTS:
+            raise ValueError(f"Tipo de warehouse inválido: {self.type!r}")
+        for name in ("host", "database", "user", "password", "schema"):
+            if not str(getattr(self, name) or "").strip():
+                raise ValueError(f"Falta el dato de conexión al warehouse: {name}")
+        if not 0 < self.port < 65536:
+            raise ValueError(f"Puerto inválido: {self.port!r}")
+
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WarehouseSettings:
         """Construye la configuración a partir de las variables ``WAREHOUSE_*``.

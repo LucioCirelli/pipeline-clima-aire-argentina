@@ -58,3 +58,38 @@ def test_unknown_warehouse_type_is_rejected() -> None:
 def test_quote_ident_handles_leading_digit_and_quotes() -> None:
     assert quote_ident("2026_schema") == '"2026_schema"'
     assert quote_ident('we"ird') == '"we""ird"'
+
+
+def test_direct_construction_validates_type() -> None:
+    with pytest.raises(ValueError, match="inválido"):
+        WarehouseSettings(
+            type="mysql",  # type: ignore[arg-type]
+            host="h",
+            port=1,
+            database="d",
+            user="u",
+            password="p",
+            schema="s",
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [("host", "", "host"), ("schema", None, "schema"), ("port", 0, "Puerto")],
+)
+def test_direct_construction_rejects_incomplete_connections(
+    field: str, value: object, message: str
+) -> None:
+    fields: dict[str, object] = {
+        "type": "redshift",
+        "host": "h",
+        "port": 5439,
+        "database": "d",
+        "user": "u",
+        "password": "p",
+        "schema": "s",
+    }
+    fields[field] = value
+
+    with pytest.raises(ValueError, match=message):
+        WarehouseSettings(**fields)  # type: ignore[arg-type]

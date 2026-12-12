@@ -37,6 +37,17 @@ class Window:
         start = datetime.combine(first_day, time(0), tzinfo=UTC)
         return cls(start, datetime.combine(last_day, time(0), tzinfo=UTC) + timedelta(days=1))
 
+    @classmethod
+    def covering(cls, start: datetime, end: datetime) -> Window:
+        """Ventana de días completos que cubre ``[start, end)``, p. ej. un ``data_interval``.
+
+        Un intervalo vacío (``start == end``, como en algunas corridas manuales) cubre el
+        día de ``start``.
+        """
+        first_day = start.astimezone(UTC).date()
+        last_day = max(first_day, (end.astimezone(UTC) - timedelta(microseconds=1)).date())
+        return cls.for_days(first_day, last_day)
+
     def extended(self, lookback_days: int) -> Window:
         """Agrega días hacia atrás para recapturar datos que la API corrige tarde."""
         if lookback_days < 0:

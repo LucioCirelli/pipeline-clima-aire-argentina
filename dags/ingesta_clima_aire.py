@@ -10,7 +10,6 @@ ciudades activas hoy, y su historia de cambios queda en el snapshot SCD2 de dbt.
 
 from __future__ import annotations
 
-from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -18,7 +17,15 @@ from typing import Any
 from airflow.sdk import Variable, dag, task
 from airflow.sdk.types import DagRunProtocol
 from airflow.timetables.interval import CronDataIntervalTimetable
-from clima_aire_common import BRONZE_DIR, RAW_DATA, SILVER_DIR, aux_db_conninfo, warehouse_settings
+from clima_aire_common import (
+    BRONZE_DIR,
+    DEFAULT_ARGS,
+    SILVER_DIR,
+    alertar_exito,
+    publicar_raw,
+    sincronizar_catalogo,
+    warehouse_settings,
+)
 
 from clima_aire.window import Window
 
@@ -31,7 +38,8 @@ SOURCES = ("clima", "aire")
     start_date=datetime(2026, 6, 1, tzinfo=UTC),
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 2, "retry_delay": timedelta(seconds=20)},
+    default_args=DEFAULT_ARGS,
+    on_success_callback=alertar_exito,
     tags=["ingesta"],
     doc_md=__doc__,
 )
@@ -58,21 +66,6 @@ def ingesta_clima_aire() -> None:
             window = Window.for_days(yesterday, yesterday)
         window = window.extended(int(Variable.get("dias_solapamiento", 2)))
         return {"start": window.start.isoformat(), "end": window.end.isoformat()}
-
-    @task
-    def sincronizar_catalogo() -> list[dict[str, Any]]:
-        """Replica el catálogo de la base auxiliar en raw_ciudades; devuelve las activas."""
-        from clima_aire.catalog import active_cities, read_catalog
-        from clima_aire.load import RAW_CITIES, replace_table
-
-        catalog = read_catalog(aux_db_conninfo())
-        cities = active_cities(catalog)
-        if not cities:
-            raise ValueError("El catálogo no tiene ciudades activas")
-        replace_table(
-            warehouse_settings(), RAW_CITIES, catalog.assign(ingestado_en=datetime.now(UTC))
-        )
-        return [asdict(city) for city in cities]
 
     @task
     def extraer(
@@ -110,10 +103,6 @@ def ingesta_clima_aire() -> None:
         from clima_aire.pipeline import load_silver
 
         return load_silver(fuente, _window(ventana), SILVER_DIR, warehouse_settings())
-
-    @task(outlets=[RAW_DATA])
-    def publicar_raw() -> None:
-        """Marca el Asset raw_clima_aire: dispara el DAG de transformación."""
 
     ventana = calcular_ventana()
     ciudades = sincronizar_catalogo()

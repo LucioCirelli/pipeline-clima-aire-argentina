@@ -1,5 +1,6 @@
 {
   "dias_solapamiento": 2,
   "completitud_minima": 0.95,
-  "umbral_pm25": 15
+  "umbral_pm25": 15,
+  "alertas_slack_activas": true
 }

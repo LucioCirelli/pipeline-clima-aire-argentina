@@ -16,7 +16,7 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:airflow@postgres/airflow
-    AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY:-}
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Definir AIRFLOW_FERNET_KEY en .env}
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
@@ -27,6 +27,8 @@ x-airflow-common: &airflow-common
     # No son secretos: eligen el perfil de dbt y el schema destino.
     WAREHOUSE_TYPE: ${WAREHOUSE_TYPE:-redshift}
     WAREHOUSE_SCHEMA: ${WAREHOUSE_SCHEMA:?Falta WAREHOUSE_SCHEMA}
+    # Opcional: sin webhook las alertas solo quedan en el log.
+    SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
     # Conexiones en formato JSON: las contraseñas no pueden contener comillas dobles,
     # barras invertidas ni "$".
     AIRFLOW_CONN_WAREHOUSE: >-

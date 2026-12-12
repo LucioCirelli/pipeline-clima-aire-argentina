@@ -77,7 +77,7 @@ una nueva.
 
 | Mart | Materialización | Responde |
 |---|---|---|
-| `mart_clima_diario_ciudad` | Tabla | Temperatura mín./máx./prom., lluvia total, viento máximo, PM2.5 promedio y máximo, horas con AQI no saludable y si se superó la guía, por ciudad y día local. |
+| `mart_clima_diario_ciudad` | Tabla | Temperatura mín./máx./prom., lluvia total, viento máximo, PM2.5 promedio y máximo, horas con AQI no saludable y si se superó la guía, por ciudad y día local. La guía solo se evalúa en días con suficientes horas con PM2.5 (variable `horas_minimas_dia`, por defecto 18). |
 | `mart_ranking_calidad_aire` | Vista | Ranking de ciudades por PM2.5 promedio en los 7 días que terminan en el último día cargado (1 = peor aire). |
 | `mart_alertas_aire` | Vista | Días en que una ciudad superó la guía de PM2.5 y el porcentaje de exceso. |
 
@@ -94,4 +94,5 @@ la Variable de Airflow del mismo nombre.
   - Cada ciudad tiene exactamente una versión vigente.
   - Las vigencias son continuas, sin huecos ni solapamientos.
   - Ninguna hora de la capa intermedia queda afuera del hecho.
+  - Un día solo se marca sobre la guía si tiene suficientes horas con PM2.5.
 - **Unit test:** el join de las dos fuentes conserva las horas que solo tienen datos de una.

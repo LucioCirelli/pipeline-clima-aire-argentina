@@ -16,6 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "interrogate>=1.7.0",
     "mypy>=1.13",
     "pandas-stubs>=2.3",
     "pre-commit>=4.0",
@@ -52,4 +53,16 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
-markers = ["integration: necesita un Postgres de test (TEST_PG_*)"]
+markers = [
+    "integration: necesita un Postgres de test (TEST_PG_*)",
+    "e2e: pipeline completo; necesita Postgres de test y dbt (DBT_BIN)",
+]
+
+[tool.interrogate]
+fail-under = 100
+ignore-init-module = true
+ignore-semiprivate = true
+ignore-private = true
+ignore-nested-functions = true
+exclude = ["tests", "dbt", "build", ".venv"]
+verbose = 1

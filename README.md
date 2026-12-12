@@ -82,6 +82,8 @@ Postgres, ver `WAREHOUSE_TYPE`). Para desarrollo: [uv](https://docs.astral.sh/uv
 
    ```bash
    make backfill DESDE=2026-06-01    # HASTA es opcional (por defecto, ayer)
+   # sin make:
+   docker compose exec airflow-scheduler airflow dags trigger carga_historica -c '{"desde": "2026-06-01"}'
    ```
 
    Al terminar se dispara `transformacion_dbt`.
@@ -97,7 +99,8 @@ Postgres, ver `WAREHOUSE_TYPE`). Para desarrollo: [uv](https://docs.astral.sh/uv
    FROM dim_ciudad ORDER BY ciudad_id, numero_version;
    ```
 
-`make down` detiene los servicios y conserva los datos. `make help` lista todos los comandos.
+`make down` detiene los servicios y conserva los datos. `make help` lista todos los comandos; son
+atajos, y el [Makefile](Makefile) muestra el comando equivalente de cada uno.
 
 ### Probar el historial SCD2
 
@@ -105,7 +108,7 @@ Postgres, ver `WAREHOUSE_TYPE`). Para desarrollo: [uv](https://docs.astral.sh/uv
 # Usuario y base: AUX_DB_USER y AUX_DB_NAME del .env
 docker compose exec aux-db psql -U aux -d catalogo \
   -c "UPDATE ciudades SET poblacion = 1600000 WHERE ciudad_id = 'cordoba'"
-make ingesta
+make ingesta    # o Trigger de ingesta_clima_aire en la UI
 ```
 
 Cuando termina `transformacion_dbt`, `dim_ciudad` muestra dos versiones de Córdoba. Las mediciones

@@ -28,12 +28,12 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - name: Lint
-        run: uv run ruff check .
-      - name: Formato
-        run: uv run ruff format --check .
+      - name: Lint y formato
+        run: make lint
       - name: Tipos
-        run: uv run mypy
+        run: make typecheck
+      - name: Docstrings
+        run: make docstrings
       - name: Tests unitarios
         run: uv run pytest tests/unit
       - name: Tests de integración (Postgres)
@@ -45,24 +45,45 @@ jobs:
       - name: Build del paquete
         run: uv build
 
-  dbt:
-    name: Proyecto dbt
+  e2e:
+    name: dbt y end-to-end
     runs-on: ubuntu-latest
-    env:
-      WAREHOUSE_TYPE: postgres
-      WAREHOUSE_HOST: localhost
-      WAREHOUSE_DB: ci
-      WAREHOUSE_USER: ci
-      WAREHOUSE_PASSWORD: ci
-      WAREHOUSE_SCHEMA: ci
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
-      - run: pip install dbt-core==1.12.8 dbt-postgres==1.11.0
+          enable-cache: true
+      - run: uv sync --locked
+      # dbt va en un entorno propio, como en la imagen de Airflow, para no mezclar dependencias.
+      - name: Instalar dbt
+        run: |
+          uv venv /tmp/dbt --python 3.12
+          uv pip install --python /tmp/dbt dbt-core==1.12.8 dbt-postgres==1.11.0
       # --warn-error: cualquier warning (incluidas deprecaciones) hace fallar el job.
-      - run: dbt --warn-error parse --project-dir dbt/clima_aire --profiles-dir dbt/clima_aire
+      - name: Parseo estricto del proyecto dbt
+        run: /tmp/dbt/bin/dbt --warn-error parse --project-dir dbt/clima_aire --profiles-dir dbt/clima_aire
+        env:
+          WAREHOUSE_TYPE: postgres
+          WAREHOUSE_HOST: localhost
+          WAREHOUSE_DB: ci
+          WAREHOUSE_USER: ci
+          WAREHOUSE_PASSWORD: ci
+          WAREHOUSE_SCHEMA: ci
+      - name: Pipeline completo contra Postgres (API mockeada + dbt build)
+        run: uv run pytest tests/e2e
+        env:
+          TEST_PG_HOST: localhost
+          TEST_PG_PORT: "5432"
+          REQUIRE_TEST_PG: "1"
+          DBT_BIN: /tmp/dbt/bin/dbt
 
   secrets:
     name: Secret scanning

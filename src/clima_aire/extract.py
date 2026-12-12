@@ -11,6 +11,7 @@ from typing import Any
 
 from clima_aire.decorators import log_duration
 from clima_aire.open_meteo import City, Source, fetch_hourly
+from clima_aire.storage import atomic_write_text
 from clima_aire.window import Window
 
 
@@ -31,6 +32,9 @@ def extract_to_bronze(
     ingested_at: datetime,
 ) -> Path:
     """Descarga la ventana para todas las ciudades y guarda la respuesta tal cual llegó."""
+    if ingested_at.tzinfo is None:
+        raise ValueError("ingested_at tiene que tener zona horaria")
+
     responses = fetch_hourly(source, cities, window.first_day, window.last_day)
     if len(responses) != len(cities):
         raise ValueError(
@@ -48,6 +52,5 @@ def extract_to_bronze(
         "responses": responses,
     }
     path = bronze_path(bronze_dir, source, window)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    atomic_write_text(path, json.dumps(document, ensure_ascii=False))
     return path

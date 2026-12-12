@@ -49,7 +49,10 @@ def flatten_responses(responses: Sequence[dict[str, Any]], city_ids: Sequence[st
 def clean(raw: pd.DataFrame, source_name: str, window: Window) -> pd.DataFrame:
     """Renombra, tipa, recorta a la ventana, descarta filas vacías y deduplica por clave."""
     measures = measure_columns(source_name)
-    df = raw.rename(columns={"time": "medido_en", **COLUMN_NAMES[source_name]})
+    # reindex: si la API omite una variable, queda como nula en vez de romper la corrida.
+    df = raw.rename(columns={"time": "medido_en", **COLUMN_NAMES[source_name]}).reindex(
+        columns=[*KEY, *measures]
+    )
     df = df.assign(
         ciudad_id=df["ciudad_id"].astype("string").str.strip().str.lower(),
         medido_en=pd.to_datetime(df["medido_en"], utc=True),
@@ -58,7 +61,7 @@ def clean(raw: pd.DataFrame, source_name: str, window: Window) -> pd.DataFrame:
     in_window = df["medido_en"].ge(window.start) & df["medido_en"].lt(window.end)
 
     return (
-        df.loc[in_window, [*KEY, *measures]]
+        df.loc[in_window]
         .dropna(subset=measures, how="all")
         .drop_duplicates(subset=KEY, keep="last")
         .sort_values(KEY)

@@ -67,6 +67,8 @@ class Window:
 
     def split(self, max_days: int) -> Iterator[Window]:
         """Parte la ventana en tramos de hasta ``max_days`` días (para cargas históricas)."""
+        if max_days < 1:
+            raise ValueError("max_days tiene que ser >= 1")
         start = self.start
         while start < self.end:
             end = min(start + timedelta(days=max_days), self.end)

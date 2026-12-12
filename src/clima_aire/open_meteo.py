@@ -67,8 +67,8 @@ def fetch_hourly(
         raise ValueError("Se necesita al menos una ciudad")
 
     params = {
-        "latitude": ",".join(str(city.latitude) for city in cities),
-        "longitude": ",".join(str(city.longitude) for city in cities),
+        "latitude": ",".join(f"{city.latitude:.4f}" for city in cities),
+        "longitude": ",".join(f"{city.longitude:.4f}" for city in cities),
         "hourly": ",".join(source.variables),
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),

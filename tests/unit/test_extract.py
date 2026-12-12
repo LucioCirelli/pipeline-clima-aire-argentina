@@ -111,3 +111,10 @@ def test_extract_rejects_incomplete_responses(
         extract.extract_to_bronze(
             WEATHER, CITIES, DAY, bronze_dir=tmp_path, run_id="r", ingested_at=datetime.now(UTC)
         )
+
+
+def test_extract_rejects_naive_ingestion_time(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="zona horaria"):
+        extract.extract_to_bronze(
+            WEATHER, CITIES, DAY, bronze_dir=tmp_path, run_id="r", ingested_at=datetime(2026, 1, 1)
+        )

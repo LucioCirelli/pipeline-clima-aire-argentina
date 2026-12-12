@@ -57,3 +57,8 @@ def test_days_lists_each_included_day() -> None:
     window = Window.for_days(date(2026, 12, 30), date(2027, 1, 1))
 
     assert list(window.days()) == [date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 1)]
+
+
+def test_split_rejects_non_positive_chunks() -> None:
+    with pytest.raises(ValueError, match="max_days"):
+        list(Window.for_days(date(2026, 1, 1), date(2026, 1, 2)).split(0))

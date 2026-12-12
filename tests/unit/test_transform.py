@@ -134,3 +134,11 @@ def test_bronze_to_silver_applies_the_whole_chain(air_responses: list[dict[str, 
     assert len(df) == 48
     assert not df.duplicated(["ciudad_id", "medido_en"]).any()
     assert {"pm2_5", "aqi_us", "fecha", "run_id", "ingestado_en"} <= set(df.columns)
+
+
+def test_clean_fills_missing_variables_with_nulls() -> None:
+    raw = raw_rows([{"time": "2026-12-10T04:00"}]).drop(columns="wind_speed_10m")
+
+    df = clean(raw, "clima", DAY)
+
+    assert pd.isna(df.loc[0, "viento_kmh"])

@@ -2,14 +2,13 @@
  {
   "latitude": -34.622143,
   "longitude": -58.40909,
-  "generationtime_ms": 0.2180337905883789,
   "utc_offset_seconds": 0,
   "timezone": "GMT",
   "timezone_abbreviation": "GMT",
   "elevation": 18.0,
   "hourly_units": {
    "time": "iso8601",
-   "temperature_2m": "\u00c2\u00b0C",
+   "temperature_2m": "°C",
    "relative_humidity_2m": "%",
    "precipitation": "mm",
    "wind_speed_10m": "km/h"
@@ -150,7 +149,6 @@
  {
   "latitude": -31.4587,
   "longitude": -64.19354,
-  "generationtime_ms": 0.1043081283569336,
   "utc_offset_seconds": 0,
   "timezone": "GMT",
   "timezone_abbreviation": "GMT",
@@ -158,7 +156,7 @@
   "location_id": 1,
   "hourly_units": {
    "time": "iso8601",
-   "temperature_2m": "\u00c2\u00b0C",
+   "temperature_2m": "°C",
    "relative_humidity_2m": "%",
    "precipitation": "mm",
    "wind_speed_10m": "km/h"

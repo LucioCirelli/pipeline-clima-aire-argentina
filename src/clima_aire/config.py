@@ -30,6 +30,11 @@ class WarehouseSettings:
     password: str = field(repr=False)
     schema: str
 
+    def __post_init__(self) -> None:
+        """Valida el tipo también cuando se construye desde una Connection de Airflow."""
+        if self.type not in _DEFAULT_PORTS:
+            raise ValueError(f"Tipo de warehouse inválido: {self.type!r}")
+
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> WarehouseSettings:
         """Construye la configuración a partir de las variables ``WAREHOUSE_*``.

@@ -1,4 +1,4 @@
--- Resumen diario por ciudad. Los atributos de la ciudad son los vigentes hoy.
+-- Resumen diario por ciudad (día local). Los atributos de la ciudad son los vigentes hoy.
 select
     hecho.ciudad_id,
     ciudad.nombre as ciudad,

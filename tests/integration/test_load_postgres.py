@@ -149,3 +149,22 @@ def test_merge_rejects_rows_without_timestamp() -> None:
 def test_replace_table_refuses_empty_catalog() -> None:
     with pytest.raises(ValueError, match="vacío"):
         replace_table(SETTINGS, RAW_CITIES, pd.DataFrame())
+
+
+def test_merge_keeps_history_of_cities_not_in_batch() -> None:
+    day = Window.for_days(date(2026, 12, 10), date(2026, 12, 10))
+    both = pd.concat(
+        [
+            weather(date(2026, 12, 10), 20.0),
+            weather(date(2026, 12, 10), 15.0).assign(ciudad_id="salta"),
+        ]
+    )
+    merge_window(SETTINGS, RAW_WEATHER, both, day)
+
+    merge_window(SETTINGS, RAW_WEATHER, weather(date(2026, 12, 10), 21.0), day)
+
+    rows = query(
+        "SELECT ciudad_id, MAX(temperatura_c), COUNT(*) FROM raw_clima_horario "
+        "GROUP BY 1 ORDER BY 1"
+    )
+    assert rows == [("cordoba", 21.0, 24), ("salta", 15.0, 24)]

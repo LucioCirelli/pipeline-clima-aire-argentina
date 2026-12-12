@@ -14,7 +14,7 @@ ultima_semana as (
 )
 
 select
-    rank() over (order by avg(pm2_5_promedio) desc) as ranking,
+    rank() over (order by avg(pm2_5_promedio) desc nulls last) as ranking,
     ciudad_id,
     ciudad,
     region,

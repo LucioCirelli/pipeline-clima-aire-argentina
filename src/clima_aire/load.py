@@ -124,22 +124,29 @@ def _insert(cursor: Any, table: Table, df: pd.DataFrame) -> None:
 def merge_window(
     settings: WarehouseSettings, table: Table, df: pd.DataFrame, window: Window
 ) -> int:
-    """Reemplaza la ventana completa en una transacción: DELETE del rango + INSERT.
+    """Reemplaza la ventana de las ciudades del lote en una transacción: DELETE + INSERT.
 
     Re-ejecutar la misma ventana deja exactamente las mismas filas (idempotencia).
     """
+    if df.empty:
+        raise ValueError(f"No se carga una ventana vacía en {table.name}")
     times = df[table.sort_key]
     outside = times.isna() | (times < window.start) | (times >= window.end)
     if outside.any():
         raise ValueError(f"{int(outside.sum())} filas quedan fuera de la ventana {window}")
+
+    # Solo se reemplazan las ciudades del lote: desactivar una ciudad no borra su historia.
+    city_ids = sorted(df["ciudad_id"].unique())
+    city_placeholders = ", ".join(["%s"] * len(city_ids))
 
     with transaction(settings) as cursor:
         cursor.execute(table.ddl(settings.type))
         # Serializa cargas concurrentes de la misma tabla (p. ej. backfill + corrida diaria).
         cursor.execute(f"LOCK TABLE {table.name}")
         cursor.execute(
-            f"DELETE FROM {table.name} WHERE {table.sort_key} >= %s AND {table.sort_key} < %s",
-            (to_db_value(window.start), to_db_value(window.end)),
+            f"DELETE FROM {table.name} WHERE {table.sort_key} >= %s AND {table.sort_key} < %s "
+            f"AND ciudad_id IN ({city_placeholders})",
+            (to_db_value(window.start), to_db_value(window.end), *city_ids),
         )
         _insert(cursor, table, df)
     return len(df)

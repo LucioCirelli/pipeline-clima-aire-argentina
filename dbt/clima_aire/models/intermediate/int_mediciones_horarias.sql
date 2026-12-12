@@ -12,7 +12,12 @@ select
     aire.ozono,
     aire.dioxido_nitrogeno,
     aire.aqi_us,
-    aire.aqi_europeo
+    aire.aqi_europeo,
+    -- Última carga de cualquiera de las dos fuentes: dispara el reproceso incremental del hecho.
+    greatest(
+        coalesce(clima.ingestado_en, aire.ingestado_en),
+        coalesce(aire.ingestado_en, clima.ingestado_en)
+    ) as ingestado_en
 from {{ ref('stg_clima_horario') }} as clima
 full outer join {{ ref('stg_aire_horario') }} as aire
     on clima.ciudad_id = aire.ciudad_id

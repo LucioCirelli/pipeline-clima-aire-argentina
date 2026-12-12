@@ -8,7 +8,7 @@ select
     fecha,
     pm2_5_promedio,
     {{ var('umbral_pm25') }} as umbral_pm2_5,
-    cast(100.0 * (pm2_5_promedio - {{ var('umbral_pm25') }}) / {{ var('umbral_pm25') }}
+    cast(100.0 * (pm2_5_promedio - {{ var('umbral_pm25') }}) / nullif({{ var('umbral_pm25') }}, 0)
         as decimal(8, 1)) as exceso_pct
 from {{ ref('mart_clima_diario_ciudad') }}
 where supera_guia_pm2_5

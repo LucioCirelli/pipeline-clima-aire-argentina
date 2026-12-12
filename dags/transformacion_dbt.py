@@ -13,7 +13,6 @@ from typing import Any
 
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import dag, task
-from airflow.sdk.types import DagRunProtocol
 from clima_aire_common import RAW_DATA, WAREHOUSE_CONN_ID, warehouse_settings
 from cosmos import DbtTaskGroup, ExecutionConfig, ProfileConfig, ProjectConfig, RenderConfig
 from cosmos.constants import InvocationMode, SourceRenderingBehavior
@@ -60,7 +59,7 @@ DBT_RENDER = RenderConfig(
     doc_md=__doc__,
 )
 def transformacion_dbt() -> None:
-    """Modelos dbt (una tarea por modelo, con sus tests) y un reporte semanal los lunes."""
+    """Modelos dbt (una tarea por modelo, con sus tests) y un reporte al cerrar cada semana."""
     dbt = DbtTaskGroup(
         group_id="dbt",
         project_config=ProjectConfig(DBT_PROJECT_DIR),
@@ -76,11 +75,15 @@ def transformacion_dbt() -> None:
     )
 
     @task.branch
-    def es_cierre_de_semana(dag_run: DagRunProtocol | None = None) -> str:
-        """Los lunes (UTC) ya está cargado el domingo: toca el reporte semanal."""
-        assert dag_run is not None
-        is_monday = dag_run.run_after.astimezone(UTC).weekday() == 0
-        return "reporte_semanal" if is_monday else "sin_reporte"
+    def es_cierre_de_semana() -> str:
+        """Si el último día cargado es domingo, la semana está completa: toca el reporte."""
+        from clima_aire.warehouse import transaction
+
+        with transaction(warehouse_settings()) as cursor:
+            cursor.execute("SELECT MAX(fecha) FROM mart_clima_diario_ciudad")
+            last_day = cursor.fetchone()[0]
+        is_sunday = last_day is not None and last_day.weekday() == 6
+        return "reporte_semanal" if is_sunday else "sin_reporte"
 
     @task
     def reporte_semanal() -> list[dict[str, Any]]:

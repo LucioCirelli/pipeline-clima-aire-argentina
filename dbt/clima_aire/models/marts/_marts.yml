@@ -15,7 +15,7 @@ models:
         description: Fin de vigencia (exclusivo); 9999-12-31 si es la versión actual.
 
   - name: dim_fecha
-    description: Calendario. Grano 1 fila = día.
+    description: Calendario desde el primer dato hasta un año después del último. Grano 1 fila = día.
     columns:
       - name: fecha_key
         description: Fecha como entero AAAAMMDD.
@@ -23,8 +23,9 @@ models:
 
   - name: fact_mediciones_horarias
     description: >
-      Mediciones de clima y calidad del aire. Grano 1 fila = ciudad x hora UTC. Medidas no
-      aditivas (temperatura, humedad, viento, contaminantes, AQI) salvo precipitacion_mm.
+      Mediciones de clima y calidad del aire. Grano 1 fila = ciudad x hora UTC; fecha_key es
+      el día local (UTC-3). Medidas no aditivas (temperatura, humedad, viento, contaminantes,
+      AQI) salvo precipitacion_mm.
     columns:
       - name: medicion_key
         data_tests: [unique, not_null]

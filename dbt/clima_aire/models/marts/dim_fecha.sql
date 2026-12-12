@@ -1,9 +1,14 @@
--- Una fila por día entre 2024 y 2029, con atributos precalculados. Se genera con SQL
--- portable (Redshift no permite generate_series fuera del nodo líder).
-{% set fecha_inicio = "cast('2024-01-01' as date)" %}
-{% set cantidad_dias = 2192 %}
+-- Una fila por día, desde el primer dato cargado hasta un año después del último, con
+-- atributos precalculados. SQL portable: Redshift no permite generate_series con tablas.
+with rango as (
+    select
+        -- Primer día en hora local: puede ser el anterior al primer día UTC.
+        cast({{ dbt.dateadd('hour', var('offset_horas_local'), 'min(medido_en)') }} as date) as desde,
+        cast({{ dbt.dateadd('day', 366, 'max(medido_en)') }} as date) as hasta
+    from {{ ref('int_mediciones_horarias') }}
+),
 
-with digitos as (
+digitos as (
     select 0 as d union all select 1 union all select 2 union all select 3 union all select 4
     union all select 5 union all select 6 union all select 7 union all select 8 union all select 9
 ),
@@ -17,9 +22,10 @@ numeros as (
 ),
 
 fechas as (
-    select cast({{ dbt.dateadd('day', 'n', fecha_inicio) }} as date) as fecha
+    select cast({{ dbt.dateadd('day', 'numeros.n', 'rango.desde') }} as date) as fecha
     from numeros
-    where n < {{ cantidad_dias }}
+    cross join rango
+    where {{ dbt.dateadd('day', 'numeros.n', 'rango.desde') }} <= rango.hasta
 ),
 
 atributos as (

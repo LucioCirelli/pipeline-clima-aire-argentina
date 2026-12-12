@@ -36,6 +36,20 @@ def test_missing_variable_is_reported_by_name() -> None:
         WarehouseSettings.from_env(env)
 
 
+def test_empty_variable_counts_as_missing() -> None:
+    with pytest.raises(ValueError, match="WAREHOUSE_SCHEMA"):
+        WarehouseSettings.from_env({**BASE_ENV, "WAREHOUSE_SCHEMA": "  "})
+
+
+def test_empty_type_falls_back_to_redshift() -> None:
+    assert WarehouseSettings.from_env({**BASE_ENV, "WAREHOUSE_TYPE": ""}).type == "redshift"
+
+
+def test_invalid_port_is_reported_by_name() -> None:
+    with pytest.raises(ValueError, match="WAREHOUSE_PORT"):
+        WarehouseSettings.from_env({**BASE_ENV, "WAREHOUSE_PORT": "abc"})
+
+
 def test_unknown_warehouse_type_is_rejected() -> None:
     with pytest.raises(ValueError, match="WAREHOUSE_TYPE"):
         WarehouseSettings.from_env({**BASE_ENV, "WAREHOUSE_TYPE": "mysql"})

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from typing import Any
@@ -9,6 +10,11 @@ from typing import Any
 from clima_aire.config import WarehouseSettings
 
 CONNECT_TIMEOUT_SECONDS = 15
+# En redshift_connector el timeout aplica a cada lectura del socket, no solo al conectar,
+# así que tiene que alcanzar para la consulta más larga del pipeline.
+REDSHIFT_SOCKET_TIMEOUT_SECONDS = 600
+
+logger = logging.getLogger(__name__)
 
 
 def quote_ident(name: str) -> str:
@@ -31,7 +37,7 @@ def connect(settings: WarehouseSettings) -> Any:
             database=settings.database,
             user=settings.user,
             password=settings.password,
-            timeout=CONNECT_TIMEOUT_SECONDS,
+            timeout=REDSHIFT_SOCKET_TIMEOUT_SECONDS,
         )
     else:
         import psycopg
@@ -45,9 +51,13 @@ def connect(settings: WarehouseSettings) -> Any:
             connect_timeout=CONNECT_TIMEOUT_SECONDS,
         )
 
-    with closing(conn.cursor()) as cursor:
-        cursor.execute(f"SET search_path TO {quote_ident(settings.schema)}")
-    conn.commit()
+    try:
+        with closing(conn.cursor()) as cursor:
+            cursor.execute(f"SET search_path TO {quote_ident(settings.schema)}")
+        conn.commit()
+    except Exception:
+        conn.close()
+        raise
     return conn
 
 
@@ -60,7 +70,10 @@ def transaction(settings: WarehouseSettings) -> Iterator[Any]:
             yield cursor
         conn.commit()
     except BaseException:
-        conn.rollback()
+        try:
+            conn.rollback()
+        except Exception:
+            logger.exception("Falló el rollback; se propaga el error original")
         raise
     finally:
         conn.close()

@@ -28,6 +28,7 @@ def main() -> None:
         cur.execute("SELECT has_database_privilege(current_user, current_database(), 'CREATE')")
         print(f"puede crear schemas: {cur.fetchone()[0]}")
 
+        cur.execute(f"DROP TABLE IF EXISTS {schema}.{PROBE_TABLE}")
         cur.execute(f"CREATE TABLE {schema}.{PROBE_TABLE} (id INT)")
         cur.execute(f"INSERT INTO {schema}.{PROBE_TABLE} VALUES (1), (2)")
         cur.execute(f"SELECT COUNT(*) FROM {schema}.{PROBE_TABLE}")

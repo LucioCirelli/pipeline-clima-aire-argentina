@@ -12,6 +12,9 @@ vars:
   umbral_pm25: 15
   # Argentina usa UTC-3 todo el año (sin horario de verano desde 2009).
   offset_horas_local: -3
+  # El hecho incremental reprocesa lo ingestado en este margen antes de su última carga:
+  # una carga que empezó antes que otra pero terminó después no queda afuera.
+  horas_reproceso: 24
 
 models:
   clima_aire:

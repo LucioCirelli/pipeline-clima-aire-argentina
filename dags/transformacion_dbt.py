@@ -60,7 +60,7 @@ DBT_RENDER = RenderConfig(
 @dag(
     dag_id="transformacion_dbt",
     schedule=[RAW_DATA],
-    # Sin horario: solo corre cuando lo disparan, así que puede nacer activo.
+    # Lo dispara el Asset: nace activo para no perder la primera carga.
     is_paused_upon_creation=False,
     start_date=datetime(2026, 6, 1, tzinfo=UTC),
     catchup=False,

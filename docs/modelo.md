@@ -78,7 +78,7 @@ una nueva.
 | Mart | Materialización | Responde |
 |---|---|---|
 | `mart_clima_diario_ciudad` | Tabla | Temperatura mín./máx./prom., lluvia total, viento máximo, PM2.5 promedio y máximo, horas con AQI no saludable y si se superó la guía, por ciudad y día local. |
-| `mart_ranking_calidad_aire` | Vista | Ranking de ciudades por PM2.5 promedio en los últimos 7 días con datos (1 = peor aire). |
+| `mart_ranking_calidad_aire` | Vista | Ranking de ciudades por PM2.5 promedio en los 7 días que terminan en el último día cargado (1 = peor aire). |
 | `mart_alertas_aire` | Vista | Días en que una ciudad superó la guía de PM2.5 y el porcentaje de exceso. |
 
 La guía de PM2.5 (`umbral_pm25`, 15 µg/m³ según la OMS) es una variable de dbt que se toma de

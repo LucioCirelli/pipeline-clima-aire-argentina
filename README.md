@@ -12,8 +12,6 @@ Responde preguntas como:
 - ¿Qué días se superó la guía de PM2.5 de la OMS y por cuánto?
 - ¿Cómo evolucionan temperatura, lluvia y viento por ciudad, día y estación?
 
-**Demo en video:** [ver en Drive](LINK_DEL_VIDEO)
-
 ## Arquitectura
 
 ```mermaid
@@ -53,6 +51,7 @@ Postgres, ver `WAREHOUSE_TYPE`). Para desarrollo: [uv](https://docs.astral.sh/uv
 
 2. Completar el `.env`:
    - `WAREHOUSE_*`: credenciales del warehouse y schema destino.
+   - `AUX_DB_*`: usuario, contraseña y nombre de la base auxiliar (se crea con esos valores).
    - `AIRFLOW_JWT_SECRET` y `AIRFLOW_FERNET_KEY`: el `.env.example` muestra cómo generarlos.
    - `_AIRFLOW_WWW_USER_*`: usuario y contraseña de la UI de Airflow.
    - `SLACK_WEBHOOK_URL`: opcional. Sin webhook, las alertas solo quedan en el log.

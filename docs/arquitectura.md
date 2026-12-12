@@ -104,4 +104,5 @@ Correr el mismo día dos veces deja los mismos conteos. Lo verifican
 - El servicio `aux-db`: Postgres 16 con el catálogo, expuesto en el puerto 5434.
 - Las Connections, que salen del `.env` como `AIRFLOW_CONN_*`, y la importación de Variables y
   del pool en `airflow-init`.
-- Secretos obligatorios: JWT, Fernet y las credenciales del warehouse.
+- Secretos obligatorios: JWT, Fernet, la contraseña de la base auxiliar y las credenciales del
+  warehouse.

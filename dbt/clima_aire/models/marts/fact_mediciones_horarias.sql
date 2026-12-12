@@ -1,6 +1,7 @@
 -- Hecho principal. Grano: 1 fila = ciudad x hora UTC, con clima y calidad del aire.
--- Incremental: procesa solo lo que llegó a raw después de la última corrida (incluye backfills
--- de fechas viejas y correcciones de la API) y reemplaza esas filas por su clave.
+-- Incremental: procesa lo que llegó a raw desde la última corrida, con un margen de
+-- horas_reproceso (incluye backfills de fechas viejas y correcciones de la API), y reemplaza
+-- esas filas por su clave.
 {{
     config(
         materialized='incremental',
@@ -18,7 +19,12 @@ with mediciones as (
     from {{ ref('int_mediciones_horarias') }}
     {% if is_incremental() %}
     where ingestado_en > (
-        select coalesce(max(ingestado_en), cast('1900-01-01' as timestamp)) from {{ this }}
+        select {{ dbt.dateadd(
+            'hour',
+            -var('horas_reproceso'),
+            "coalesce(max(ingestado_en), cast('1900-01-01' as timestamp))",
+        ) }}
+        from {{ this }}
     )
     {% endif %}
 )

@@ -1,4 +1,4 @@
--- Ranking de ciudades por PM2.5 en los últimos 7 días con datos (1 = peor aire).
+-- Ranking de ciudades por PM2.5 en los 7 días que terminan en el último día cargado (1 = peor aire).
 -- Vista: depende de la última fecha cargada y es barata de recalcular.
 {{ config(materialized='view') }}
 

@@ -6,6 +6,8 @@ Pipeline ELT diario de clima y calidad del aire de 10 ciudades de Argentina. Ext
 Open-Meteo, guarda las respuestas crudas y en Parquet, las carga en Redshift y las modela con dbt
 en un esquema estrella con historial SCD2. Lo orquesta Airflow 3.
 
+**Demo en video:** [ver en Drive](https://drive.google.com/file/d/1SyIJlH45G2Qp8paK1f5MmEBs6C3dWvHP/view?usp=sharing)
+
 Responde preguntas como:
 
 - ¿Qué ciudades tuvieron el peor aire en la última semana?
